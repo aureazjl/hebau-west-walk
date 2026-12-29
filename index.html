@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>河北农业大学 · 西校区漫游</title><link rel=icon href="data:,">
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>V20 · 河北农业大学 · 西校区漫游</title><link rel=icon href="data:,">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#abdcee;color:white;font:14px system-ui,"Microsoft YaHei"}canvas{display:block}aside,button,#hint,#tips,#pad,#load{position:fixed}aside,#hint,#tips,button{background:#123c37e8;box-shadow:0 5px 20px #16313826;border:1px solid #ffffff58;border-radius:18px;color:white;}aside{left:20px;top:20px;padding:7px;cursor:pointer}#map{width:184px;height:118px;border-radius:12px}header{display:flex;justify-content:space-between;align-items:center;padding:8px 5px 3px;font-size:13px;letter-spacing:1px}small{color:#f9d787}#hint{left:50%;bottom:7%;transform:translateX(-50%);padding:10px 18px;white-space:nowrap;pointer-events:none}#hint:empty{display:none}#tips{bottom:20px;right:20px;padding:12px 17px;font-size:12px;line-height:2}b{color:#ffe099}button{padding:11px 16px;cursor:pointer;font:inherit}#bird{right:20px;top:20px}#load{inset:0;background:#103e37;display:grid;place-content:center;z-index:8;letter-spacing:3px;text-align:center}progress{width:100%;accent-color:#ffdc87}#pad,.touch{display:none}#pad{left:25px;bottom:28px;background:#16433952;border:2px solid #fffc;width:112px;height:112px;border-radius:50%}#stick{position:absolute;top:32px;left:32px;width:44px;height:44px;border-radius:50%;background:white}#jump{bottom:35px;right:22px}#act{bottom:90px;right:22px}aside.big #map{width:min(76vw,120vh);height:auto}aside.big{z-index:5}
 @media(pointer:coarse),(max-width:760px){#pad,.touch{display:block}#tips{display:none}aside{top:10px;left:10px}#map{width:130px;height:83px}#hint{bottom:148px;font-size:12px}#bird{right:10px;top:10px}}
@@ -644,6 +644,72 @@ function update14(){
  detail14.visible=near;low14.visible=!near
 }
 
+// Near facades, in local units. The distant proxy is disabled inside the LOD range.
+const elevations20=[]
+function elevation20(name,mid,front,N,bay,f,proxy){
+ const group=new T.Group(),solid=[],panes=[]
+ group.position.set(mid-600,0,front-300);group.name=name+' · 窗洞';scene.add(group)
+ const block=(x,y,z,w,h,d,color)=>solid.push([x,y,z,w,h,d,color])
+ const frame=0x374956, trim=0xc4c3bb, wall=0xd5cfc3,iron=0x677785
+ for(let j=0;j<f;j++)for(let i=0;i<N;i++){
+  const c=name==='崇德楼', edge=c&&(i<2||i>=N-2),door=!j&&i===Math.floor(N/2)
+  const x=(i+.5-N/2)*bay,Y=1+j*5
+  if(door){block(x,5.53,.16,bay-.36,.94,.42,wall);continue}
+  const width=bay-.72,bottom=Y+(edge?.48:c?1.58:1.72),top=Y+4.63,h=top-bottom,cy=(top+bottom)/2
+  // Aperture, reveal returns, drip edge and head
+  block(x,(Y+bottom)*.5,.163,bay,bottom-Y,.55,wall)
+  block(x,(top+Y+5)*.5,.163,bay,Y+5-top,.55,trim)
+  for(const sign of [-1,1]){
+   block(x+sign*(width/2+.18),cy,.163,.36,h,.55,trim)
+   block(x+sign*(width/2-.046),cy,.117,.092,h,.19,frame)
+  }
+  block(x,bottom-.065,.32,width+.32,.13,.58,0x8b9292)
+  block(x,top+.018,.41,width+.22,.083,.25,0xbcc0bd)
+  for(const y of [bottom+.05,top-.05,top-.74])block(x,y,.127,width,.095,.17,frame)
+  const cols=edge?4:name==='耕读楼'?5:4
+  for(let k=1;k<cols;k++)block(x+width*(k/cols-.5),cy,.119,.074,h,.176,frame)
+  const shade=(i*17+j*3)%11
+  panes.push([x,cy,.014,width-.08,h-.08,.025,[0x304659,0x203946,0x425767,0x20333f][shade%4]])
+  if(shade<4)block(x,top-.5-shade*.13,-.083,width-.2,.96+shade*.26,.03,0xd8c8ae)
+  if(!c){
+   block(x,Y+.81,.46,width-.06,1.06,.062,0x424b50)
+   for(let k=0;k<5;k++)block(x,Y+.41+k*.19,.515,width-.03,.072,.13,0x909895)
+  }
+ }
+ function batch(rows,glass){
+  const m=new T.MeshLambertMaterial()
+  m.onBeforeCompile=sh=>{
+   wall19(sh);sh.uniforms.night20=dusk
+   if(low7&&!glass)sh.fragmentShader='#define SHADOWMAP_TYPE_PCF_SOFT\n'+sh.fragmentShader
+   sh.vertexShader='varying vec3 p20;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np20=(instanceMatrix*vec4(position,1.)).xyz;')
+   sh.fragmentShader='varying vec3 p20;uniform float night20;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',glass?`
+    vec3 v20=normalize(vViewPosition);
+    vec3 r20=inverseTransformDirection(reflect(-v20,normal),viewMatrix);
+    float f20=pow(1.-abs(dot(normal,v20)),3.);
+    float b20=fract(sin(dot(floor(p20.xy/vec2(5.,5.)),vec2(18.,32.)))*1094.5);
+    totalEmissiveRadiance+=reflect19(r20,night20,f20)*(.61+.25*b20);
+    totalEmissiveRadiance+=night20*step(.57,b20)*vec3(.66,.397,.16);
+   `:`
+    if(diffuseColor.r>.32)diffuseColor.rgb*=coat19(p20.xy,p20.y);
+   `)
+  }
+  m.customProgramCacheKey=()=>glass?'pane20':'reveal20'
+  if(glass){m.transparent=true;m.opacity=.9;m.depthWrite=false}
+  const mesh=new T.InstancedMesh(cube,m,rows.length)
+  rows.forEach(([x,y,z,w,h,d,c],k)=>{mesh.setMatrixAt(k,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(k,new T.Color(c))})
+  mesh.receiveShadow=true;mesh.castShadow=!glass;group.add(mesh)
+ }
+ batch(solid,false);batch(panes,true)
+ elevations20.push({group,proxy,n:panes.length})
+}
+function detail20(){
+ for(const e of elevations20){
+  let q=e.group.position
+  const show=!orbit&&Math.hypot(cam.position.x-q.x,cam.position.z-q.z)<(e.group.visible?104:96)
+  if(e.group.visible!==show)r.shadowMap.needsUpdate=true;e.group.visible=show;e.proxy.mesh.visible=!show
+ }
+}
+
 function architecture(){
  const PI=Math.PI, E=PI/2, ivory=0xffefd0, stone=0xe3d3b8, brick=0xad5543, red=0xc46a4e, glass=0x37748a, jade=0x24545b, slate=0x586773;
  const B=(x,y,z,...a)=>box(x-600,y,z-300,...a), C=(x,y,z,...a)=>cyl(x-600,y,z-300,...a), W=(x,z,...a)=>wall(x-600,z-300,...a), S=(s,x,y,z,...a)=>sign(s,x-600,y,z-300,...a);
@@ -883,6 +949,7 @@ function campus10(x,z,w,d,f,name){
    }
   }
  },mid,1+f*2.5,front+.105,w-TW,H-1)
+ elevation20(name,mid,front,N,bay,f,sheets[sheets.length-1])
  for(let i=0;i<=N;i++){
   let u=mid+(i-N/2)*bay
   B(u,H*.5,front+.31,.41,H+.76,.61,tile)
@@ -995,7 +1062,7 @@ function campus10(x,z,w,d,f,name){
  block(406,67,56,26,3,'校医院',1);block(192,108,11,27,5,'',0);block(279,108,11,27,5,'',1);
  block(486,364,46,65,4,'体育馆',2,E);
  finish9()
- for(const {map,p,uv} of sheets.filter(Boolean)){
+ for(const item20 of sheets.filter(Boolean)){const {map,p,uv}=item20;
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(p,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
   const mat=new T.MeshLambertMaterial({map})
@@ -1027,7 +1094,7 @@ function campus10(x,z,w,d,f,name){
      totalEmissiveRadiance+=afterDark*vec3(1.,.52,.16)*(.38+pick*.63);
    }`)
   }
-  const mesh=new T.Mesh(geometry,mat);mesh.receiveShadow=true;scene.add(mesh)
+  const mesh=new T.Mesh(geometry,mat);item20.mesh=mesh;mesh.receiveShadow=true;scene.add(mesh)
  }
 }
 
@@ -1507,7 +1574,7 @@ function shadeActor(floor){
  }
  printTex.needsUpdate=true
 }
-const hero=new T.Group(),body=new T.Group(),legs=[],arms=[]
+const hero=new T.Group(),body=new T.Bone(),legs=[],arms=[]
 scene.add(hero);hero.add(body)
 
 // V8 每组关节只提交一个顶点着色网格
@@ -1551,7 +1618,7 @@ function shape8(parent,x,y,z,w,h,d,c,tilt=0){
  for(let j of g8.index.array)data.idx.push(base+j)
  pieces8.set(parent,data);g8.dispose()
 }
-function joint8(parent,x,y,z,list){let obj=new T.Group();obj.position.set(x,y,z);parent.add(obj);list.push(obj);return obj}
+function joint8(parent,x,y,z,list){let obj=new T.Bone();obj.position.set(x,y,z);parent.add(obj);list.push(obj);return obj}
 cloth8.onBeforeCompile=shader=>{
  shader.vertexShader='varying vec3 fabric13;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfabric13=position;')
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -1598,8 +1665,25 @@ for(const k of [-1,1]){
 torso8(0,2.23,-.703,.211,.018,.023,0x433735)
 torso8(.145,2.194,-.718,.018,.053,.012,0xd09961,.19)
 torso8(0,2.74,-.392,.168,.09,.079,0x523a2e)
-torso8(0,3.25,.272,.041,.058,.04,skin)
+torso8(0,3.268,.266,.034,.076,.036,skin)
+torso8(0,3.234,.278,.038,.026,.035,0xc58a6c)
+torso8(0,3.153,.241,.048,.012,.017,0xc68a70)
+for(const side of [-1,1]){
+ torso8(.095*side,3.321,.249,.053,.009,.016,0x513326,-side*.04)
+ torso8(.245*side,3.258,.049,.021,.044,.021,0xba7960)
+ torso8(.118*side,2.808,.24,.145,.04,.056,0xcec6b8,side*.55)
+}
 torso8(0,3.173,.248,.066,.012,.018,0xa55e46)
+// Jacket zipper, knit hem, pocket piping and shoulder panel
+torso8(0,2.306,.303,.013,.444,.019,0x68645e)
+torso8(.016,2.651,.324,.017,.055,.013,0xaca698)
+torso8(0,1.884,0,.403,.064,.321,0xb9b5a8)
+for(const k of [-1,1]){
+ torso8(k*.221,2.069,.263,.017,.132,.018,0x897d6d,k*.53)
+ torso8(k*.226,2.065,.265,.012,.119,.019,0xeee8d8,k*.53)
+}
+torso8(-.175,2.48,.289,.063,.062,.014,0x264f4a)
+torso8(-.175,2.48,.303,.037,.036,.009,0xe9d9ab)
 torso8(0,2.91,-.082,.248,.067,.215,0x274354)
 for(let side of [-1,1]){
  torso8(.294*side,2.562,-.265,.072,.358,.067,0x503c38,-side*.12)
@@ -1615,17 +1699,9 @@ for(let side of [-1,1]){
  torso8(.3*side,2.355,.225,.066,.054,.035,0xb57646)
  let a=joint8(body,.47*side,2.645,0,arms),l=joint8(body,.203*side,1.81,0,legs)
  let fore=joint8(a,.071*side,-.578,0,elbows8),shin=joint8(l,0,-.816,0,knees8)
- shape8(a,.04*side,-.241,0,.158,.39,.173,cream,side*.116)
- shape8(a,.068*side,-.506,0,.136,.132,.145,0xdddacf,side*.08)
- shape8(fore,0,-.022,0,.13,.119,.137,0xe7e4d9,-side*.08)
- shape8(fore,0,-.406,0,.112,.034,.118,0xcac8be,side*.09)
- shape8(fore,0,-.219,0,.118,.345,.131,cream)
  shape8(fore,0,-.47,0,.104,.073,.126,0x365464)
  shape8(fore,0,-.573,0,.088,.158,.099,skin)
  shape8(fore,-side*.062,-.548,.068,.044,.083,.051,skin)
- shape8(l,0,-.359,0,.201,.579,.229,navy)
- shape8(shin,0,-.302,-.024,.157,.511,.162,navy)
- shape8(shin,0,-.682,-.022,.15,.062,.15,0x29384a,side*.036)
  shape8(shin,0,-.816,.098,.161,.157,.298,cream)
  for(let k=0;k<3;k++)shape8(shin,0,-.679-k*.012,.108+k*.054,.103,.014,.014,0xd4c7ad)
  shape8(shin,0,-.89,.104,.17,.036,.312,0xf3ebdf)
@@ -1633,12 +1709,73 @@ for(let side of [-1,1]){
  shape8(shin,0,-.817,-.083,.138,.088,.078,0x275d65)
  shape8(shin,0,-.927,.104,.166,.067,.306,0x485058)
 }
-for(let [node,data] of pieces8){
- let geom8=new T.BufferGeometry()
- for(let [k,arr] of [['position',data.pos],['normal',data.norm],['color',data.col]])geom8.setAttribute(k,new T.Float32BufferAttribute(arr,3))
- geom8.setIndex(data.idx);let mesh8=new T.Mesh(geom8,cloth8);mesh8.receiveShadow=true;node.add(mesh8)
+// Unified rest-space skin, two weights across elbow/knee loops.
+const bones20=[body],makeBone20=(parent,name,x,y,z)=>{
+ const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);bones20.push(b);return b
 }
+body.name='Root'
+const hips20=makeBone20(body,'Hips',0,1.81,0),chest20=makeBone20(hips20,'Spine',0,.35,0),neck20=makeBone20(chest20,'Neck',0,.71,0),head20=makeBone20(neck20,'Head',0,.17,0)
+const pos20=[],rgb20=[],ids20=[],weights20=[],indices20=[],ankles20=[],wrists20=[]
+for(let i=0;i<2;i++){
+ const k=i?1:-1,s=i?'.L':'.R',a=arms[i],l=legs[i],e=elbows8[i],n=knees8[i]
+ chest20.add(a);a.position.y-=2.16;hips20.add(l);l.position.y=0
+ a.name='UpperArm'+s;e.name='Forearm'+s;l.name='Thigh'+s;n.name='Shin'+s
+ bones20.push(a,e,l,n)
+ wrists20.push(makeBone20(e,'Hand'+s,0,-.48,0))
+ ankles20.push(makeBone20(n,'Foot'+s,0,-.76,0))
+}
+hero.updateMatrixWorld(true)
+function skin20(a,b=a,t=0){
+ ids20.push(bones20.indexOf(a),bones20.indexOf(b),0,0);weights20.push(1-t,t,0,0)
+}
+for(const [node,d] of pieces8){
+ const base=pos20.length/3
+ for(let j=0;j<d.pos.length;j+=3){
+  const v=new V().fromArray(d.pos,j).applyMatrix4(node.matrixWorld)
+  pos20.push(...v.toArray());rgb20.push(...d.col.slice(j,j+3))
+  if(node===body){
+   if(v.y>3.01){
+    pos20[pos20.length-3]*=.90;pos20[pos20.length-2]=3.01+(v.y-3.01)*.91
+    skin20(neck20,head20,T.MathUtils.smoothstep(v.y,3.01,3.11))
+   }else if(v.y>2.88)skin20(chest20,neck20,T.MathUtils.smoothstep(v.y,2.88,3.01))
+   else skin20(hips20,chest20,T.MathUtils.smoothstep(v.y,1.87,2.4))
+  }else if(knees8.includes(node))skin20(node,ankles20[knees8.indexOf(node)],1-T.MathUtils.smoothstep(v.y,.20,.31))
+  else if(elbows8.includes(node))skin20(node,wrists20[elbows8.indexOf(node)],1-T.MathUtils.smoothstep(v.y,1.51,1.62))
+  else skin20(node)
+ }
+ for(const id of d.idx)indices20.push(base+id)
+}
+// Closed end loops and tailored cross-sections along each limb
+function garment20(i,arm,rings,color){
+ const k=i?1:-1,segments=16,base=pos20.length/3,mid=arm?2.067:.994
+ rings.forEach(([y,rx,rz,dz],j)=>{
+  const cx=k*(arm?.47+.071*T.MathUtils.smoothstep(2.645-y,0,.58):.203)
+  for(let u=0;u<segments;u++){
+   let t=u*2*pi/segments,wrinkle=1+.026*sin(3*t+j*.87)
+   pos20.push(cx+rx*cos(t)*wrinkle,y,dz+rz*sin(t)*wrinkle)
+   let c=new T.Color(color).multiplyScalar(1+.043*sin(j*1.5+t*2));rgb20.push(c.r,c.g,c.b)
+   const mix=1-T.MathUtils.smoothstep(y,mid-.19,mid+.19)
+   if(arm&&y>2.65)skin20(arms[i],chest20,.41*T.MathUtils.smoothstep(y,2.65,2.8))
+   else if(!arm&&y>1.7)skin20(legs[i],hips20,T.MathUtils.smoothstep(y,1.7,1.91))
+   else skin20(arm?arms[i]:legs[i],arm?elbows8[i]:knees8[i],mix)
+   if(j){
+    const a=base+j*segments+u,b=base+j*segments+(u+1)%segments
+    indices20.push(a,a-segments,b,b,a-segments,b-segments)
+   }
+  }
+ })
+}
+for(let i=0;i<2;i++){
+ garment20(i,true,[[2.795,.014,.014,0],[2.75,.119,.134,0],[2.62,.16,.18,0],[2.46,.159,.17,0],[2.29,.14,.157,0],[2.19,.148,.15,0],[2.11,.13,.14,-.015],[2.06,.134,.15,-.012],[2,.124,.128,0],[1.94,.135,.14,0],[1.81,.126,.13,0],[1.68,.114,.128,0],[1.6,.099,.109,0],[1.59,.01,.01,0]],cream)
+ garment20(i,false,[[1.91,.14,.158,0],[1.81,.20,.222,0],[1.66,.20,.214,0],[1.42,.18,.19,.008],[1.23,.166,.174,0],[1.09,.162,.16,.012],[1.02,.161,.176,.019],[.97,.158,.17,.018],[.905,.152,.152,.004],[.79,.16,.169,-.013],[.64,.151,.162,-.023],[.47,.132,.144,-.022],[.35,.151,.141,-.018],[.29,.136,.14,-.014],[.24,.108,.124,0]],navy)
+}
+const geo20=new T.BufferGeometry()
+for(const [name,data,size] of [['position',pos20,3],['color',rgb20,3],['skinWeight',weights20,4]])geo20.setAttribute(name,new T.Float32BufferAttribute(data,size))
+geo20.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids20,4));geo20.setIndex(indices20);geo20.computeVertexNormals()
+const student20=new T.SkinnedMesh(geo20,cloth8)
+hero.add(student20);student20.bind(new T.Skeleton(bones20));student20.receiveShadow=true;student20.frustumCulled=false
 pieces8.clear()
+
 hero.position.set(404,0,61.7);hero.rotation.y=-pi/2
 
 
@@ -1646,7 +1783,7 @@ hero.position.set(404,0,61.7);hero.rotation.y=-pi/2
 // 输入与交互
 let originalYaw=0;let yaw=pi/2,pitch=.095,dist=CONFIG.distance,vel=0,sitting=null,near=null,burst=0,air=false,phase=0,joy=[0,0],drag=null,orbit=false
 let exhibit10=null
-const views10={737:[737,191,55,-14],824:[824,204,46,6],855:[855,335,40,8],864:[864,423.5,45,-8]}
+const views10={725:[725,191,5.5,-6.5],737:[737,191,55,-14],824:[824,204,46,6],855:[855,335,40,8],864:[864,423.5,45,-8]}
 const keys={},p=hero.position,map=$('map'),g=map.getContext('2d'),pad=$('pad'),bird=$('bird')
 function floorAt(x,z){
  if(x>=67&&x<83.25&&Math.abs(z-52)<18.4)return Math.min(3.6,.225*Math.ceil((83.25-x)/.75))
@@ -1678,7 +1815,7 @@ for(let o of walls)if(o.h>5&&o.w>3){mg.fillStyle=o.z<-80&&o.x<0?'#b9745f':'#9363
 const destinations=[
  ['东门 · 全景',1004,361.7,90],['图书馆',730,360,90],['环形广场',793,359,90],
  ['太行山文化鼎',709,261,45],['至善亭',680,105,90],['东门水园',926,396,-90],
- ['双操场',312,305,0],['体育馆',548,357,80],['公寓区',332,220,0],['第一餐饮楼',508,196,0],['崇德楼 · C 座',737,232,0],['图书馆正立面',723,352,90],['东门 · 斜侧',1008,369,55],['园林温室',952,281,47],['校医院',407,97,0],['耕读楼 · D 座',864,433,0],['林学楼',694,490,90],['生活服务中心',235,205,0],['求是楼 · A 座',855,367,0],['务实楼 · B 座',824,242,0],['太行湖 · 南岸',650,135,-2],['快递中心 · 示意',252,212,0],['球场传接球',311,297,0],['公寓停车区',348,216,0],['校园步道',749,354,90],['蓝色跑道',339,304,0],['东门 · 校名石',1003,354,90],['东门 · 雨棚与闸机',1001,342.25,90]]
+ ['双操场',312,305,0],['体育馆',548,357,80],['公寓区',332,220,0],['第一餐饮楼',508,196,0],['崇德楼 · C 座',737,232,0],['图书馆正立面',723,352,90],['东门 · 斜侧',1008,369,55],['园林温室',952,281,47],['校医院',407,97,0],['耕读楼 · D 座',864,433,0],['林学楼',694,490,90],['生活服务中心',235,205,0],['求是楼 · A 座',855,367,0],['务实楼 · B 座',824,242,0],['太行湖 · 南岸',650,135,-2],['快递中心 · 示意',252,212,0],['球场传接球',311,297,0],['公寓停车区',348,216,0],['校园步道',749,354,90],['蓝色跑道',339,304,0],['东门 · 校名石',1003,354,90],['东门 · 雨棚与闸机',1001,342.25,90],['崇德楼 · 窗台近景',725,199,0],['林荫道 · 长椅',747,341,0]]
 const travel=$('travel')
 destinations.forEach(([name],i)=>travel.add(new Option(name,i)))
 travel.onchange=()=>{exhibit10=null;gateView14=({0:0,12:1,26:2,27:3})[+travel.value]??-1;
@@ -1784,6 +1921,13 @@ knees8[i].rotation.x=bend
 legs[i].rotation.x=T.MathUtils.damp(legs[i].rotation.x,sitting?-1.48:v*.77-bend*.48,32,dt)
 elbows8[i].rotation.x=sitting?-.95:fast&&moving?-1.24:-.32
 arms[i].rotation.x=T.MathUtils.damp(arms[i].rotation.x,sitting?-.35:.13-v*.78,32,dt)}
+chest20.rotation.y=moving?.092*cos(phase):.014*sin(t*1.7)
+head20.rotation.y=-chest20.rotation.y*.72+.04*sin(t*1.55)
+neck20.rotation.x=-body.rotation.x*.64
+for(let i=0;i<2;i++){
+ ankles20[i].rotation.x=-(legs[i].rotation.x+knees8[i].rotation.x)*(grounded?.8:.34)
+ wrists20[i].rotation.z=(i?1:-1)*.064
+}
 burst-=dt
 drops.visible=burst>0;if(drops.visible)for(let i=0;i<96;i++){let q=((3-burst)*1.2+i*.073)%1,u=q*(burst>0?9:6);tmp.position.set(343+u*.46*sin(i*7),.12+q*(1-q)*19,96+u*.44*cos(i*7));tmp.scale.setScalar(burst>0?1.7:1);tmp.updateMatrix();drops.setMatrixAt(i,tmp.matrix)}
 drops.instanceMatrix.needsUpdate=true
@@ -1800,9 +1944,9 @@ if(exhibit10){
  else{
   const [cx,cz,back,offset]=exhibit10
   hero.visible=false
-  cam.position.set(cx-600+offset,22,cz-300+back)
-  cam.lookAt(cx-600,16,cz-300)
-  cam.zoom=Math.min(cx===824?.76:.89,cam.aspect*.74);cam.updateProjectionMatrix()
+  cam.position.set(cx-600+offset,cx===725?8.25:22,cz-300+back)
+  cam.lookAt(cx-600,cx===725?9.45:16,cz-300)
+  cam.zoom=Math.min(cx===725?1.17:cx===824?.76:.89,cam.aspect*.74);cam.updateProjectionMatrix()
  }
 }
 if(gateView14>=0){
@@ -1826,11 +1970,11 @@ if(shadowPos.distanceToSquared(p)>CONFIG.shadowTravel**2){
  r.shadowMap.needsUpdate=true
 }
 cam.updateMatrixWorld()
-refresh17();for(const [obj,extra] of local11)obj.visible=!orbit&&(extra?quality===2:quality!==1&&obj.boundingSphere.distanceToPoint(cam.position)<52)
+detail20();refresh17();for(const [obj,extra] of local11)obj.visible=!orbit&&(extra?quality===2:quality!==1&&obj.boundingSphere.distanceToPoint(cam.position)<52)
 reflectLake();r.render(scene,cam);if(frames++%3===0&&(hudPos.distanceToSquared(p)>.001||hudAngle!==hero.rotation.y||hudMode!==orbit||hudSeat!==sitting||hudWater!==(burst>0)||hudBig!==$('panel').classList.contains('big'))){hudPos.copy(p);hudAngle=hero.rotation.y;hudMode=orbit;hudSeat=sitting;hudWater=burst>0;hudBig=$('panel').classList.contains('big');hud()}
 if(now-stamp>=1000&&frames>4){$('fps').textContent=Math.round(frames*1000/(now-stamp))+' FPS';frames=0;stamp=now}
 requestAnimationFrame(frame)}
-window.stats=()=>{let triangles=0,capacity=0;scene.traverse(o=>{if(!o.isMesh)return;let n=(o.geometry.index||o.geometry.attributes.position).count/3;triangles+=n*(o.isInstancedMesh?o.count:1);capacity+=n*(o.isInstancedMesh?o.instanceMatrix.count:1)});return {triangles,capacity,gate:detail14.visible,view:gateView14,scale:r.getPixelRatio(),pos:p.toArray(),fps:$('fps').textContent,draw:r.info.render.calls}}
+window.stats=()=>{let triangles=0,capacity=0;scene.traverse(o=>{if(!o.isMesh||!o.visible||!o.parent.visible)return;let n=(o.geometry.index||o.geometry.attributes.position).count/3;triangles+=n*(o.isInstancedMesh?o.count:1);capacity+=n*(o.isInstancedMesh?o.instanceMatrix.count:1)});return {seated:!!sitting,grounded,bones:bones20.length,windows:elevations20.filter(e=>e.group.visible).map(e=>e.n),triangles,capacity,gate:detail14.visible,view:gateView14,scale:r.getPixelRatio(),pos:p.toArray(),fps:$('fps').textContent,draw:r.info.render.calls}}
 last=stamp=performance.now();frame(last);bar.value=100;$('load').remove()
 }
 start().catch(e=>{stage.textContent=e.message;console.error(e)})
